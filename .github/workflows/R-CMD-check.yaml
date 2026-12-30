@@ -36,7 +36,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          options(Ncpus = 4)
+          options(Ncpus = 4, repos = c(CRAN = "https://cran.rstudio.com"))
           BiocManager::install(c("remotes", "BiocCheck"), update = FALSE, ask = FALSE)
           repos <- BiocManager::repositories()
           # Bioconductor devel packages that fail their checks are not in the
