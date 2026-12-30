@@ -36,17 +36,32 @@ jobs:
 
       - name: Install dependencies
         run: |
-          options(Ncpus = 4, repos = c(CRAN = "https://cran.rstudio.com"))
-          BiocManager::install(c("remotes", "BiocCheck"), update = FALSE, ask = FALSE)
-          repos <- BiocManager::repositories()
-          # Bioconductor devel packages that fail their checks are not in the
-          # repository, install them from git
-          available <- c(rownames(available.packages(repos = repos)), rownames(installed.packages()))
-          for (pkg in setdiff(remotes::local_package_deps(), available)) {
-            remotes::install_git(paste0("https://git.bioconductor.org/packages/", pkg),
-                                 upgrade = "never", repos = repos)
+          options(Ncpus = 4)
+          installed <- function() rownames(installed.packages())
+          # CRAN mirrors sometimes return 404 for single files, so retry the
+          # missing packages with the next mirror
+          for (cran in c("https://cran.rstudio.com",
+                         "https://packagemanager.posit.co/cran/latest",
+                         "https://cran.r-project.org")) {
+            options(repos = c(CRAN = cran))
+            repos <- BiocManager::repositories()
+            BiocManager::install(setdiff(c("remotes", "BiocCheck"), installed()),
+                                 update = FALSE, ask = FALSE)
+            # Bioconductor devel packages that fail their checks are not in the
+            # repository, install them from git
+            available <- c(rownames(available.packages(repos = repos)), installed())
+            for (pkg in setdiff(remotes::local_package_deps(), available)) {
+              try(remotes::install_git(paste0("https://git.bioconductor.org/packages/", pkg),
+                                       upgrade = "never", repos = repos))
+            }
+            remotes::install_deps(dependencies = TRUE, upgrade = "never", repos = repos)
+            missing <- setdiff(remotes::local_package_deps(dependencies = TRUE), installed())
+            if (length(missing) == 0) break
+            message("Not installed from ", cran, ": ", toString(missing))
           }
-          remotes::install_deps(dependencies = TRUE, upgrade = "never", repos = repos)
+          # Suggested packages may be unavailable in devel, others are required
+          missing <- setdiff(remotes::local_package_deps(), installed())
+          if (length(missing) > 0) stop("Dependencies not installed: ", toString(missing))
         shell: Rscript {0}
 
       - name: Build
