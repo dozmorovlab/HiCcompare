@@ -1,0 +1,55 @@
+url: https://dozmorovlab.github.io/HiCcompare/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#1a627c"
+
+home:
+  title: "HiCcompare: joint normalization and comparison of Hi-C datasets"
+  description: >
+    R/Bioconductor package for joint normalization, difference detection and
+    visualization of two Hi-C datasets.
+  links:
+  - text: "multiHiCcompare (more than two datasets)"
+    href: https://bioconductor.org/packages/multiHiCcompare/
+  - text: "Paper (BMC Bioinformatics, 2018)"
+    href: https://doi.org/10.1186/s12859-018-2288-x
+  - text: "Tutorial (Current Protocols, 2019)"
+    href: https://doi.org/10.1002/cpbi.76
+
+navbar:
+  structure:
+    left: [vignette, reference, news]
+    right: [search, bioc, github, lightswitch]
+  components:
+    vignette:
+      text: Get started
+      href: articles/HiCcompare-vignette.html
+    bioc:
+      text: Bioconductor
+      href: https://bioconductor.org/packages/HiCcompare/
+
+reference:
+- title: Overview
+  contents: HiCcompare-package
+- title: Importing data
+  desc: Convert .cool, HiC-Pro and full matrices, and build a hic.table.
+  contents: [create.hic.table, cooler2bedpe, cooler2sparse, hicpro2bedpe, full2sparse, sparse2full]
+- title: Normalization
+  desc: Joint normalization of two datasets.
+  contents: [hic_loess, total_sum, MA_norm]
+- title: Difference detection
+  contents: [hic_compare, filter_params]
+- title: Visualization and export
+  contents: [MD.plot1, MD.plot2, manhattan_plot, visualize_pvals, make_InteractionSet]
+- title: Single-matrix normalization and centromere utilities
+  contents: [KRnorm, SCN, remove_centromere, split_centromere]
+- title: Simulation
+  contents: [hic_simulate, sim_matrix, sim.other.methods]
+- title: Datasets
+  contents: [HMEC.chr10, HMEC.chr22, NHEK.chr10, NHEK.chr22, hmec.IS, nhek.IS, cooler, brain_table, centromere_locations, hg19_blacklist, hg38_blacklist]
+- title: Superseded
+  desc: Kept for older code; use hic_compare() instead.
+  contents: hic_diff

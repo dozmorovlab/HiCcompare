@@ -1,0 +1,76 @@
+# Check the package with the current Bioconductor release and devel versions
+name: R-CMD-check
+
+on:
+  push:
+    branches: [master, devel]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1" # weekly, to catch changes in dependencies
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Bioconductor ${{ matrix.bioc }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bioc: release
+            tag: latest
+          - bioc: devel
+            tag: devel
+    container: bioconductor/bioconductor_docker:${{ matrix.tag }}
+    env:
+      _R_CHECK_FORCE_SUGGESTS_: false # suggested packages may be unavailable in devel
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          options(Ncpus = 4)
+          BiocManager::install(c("remotes", "BiocCheck"), update = FALSE, ask = FALSE)
+          repos <- BiocManager::repositories()
+          # Bioconductor devel packages that fail their checks are not in the
+          # repository, install them from git
+          available <- c(rownames(available.packages(repos = repos)), rownames(installed.packages()))
+          for (pkg in setdiff(remotes::local_package_deps(), available)) {
+            remotes::install_git(paste0("https://git.bioconductor.org/packages/", pkg),
+                                 upgrade = "never", repos = repos)
+          }
+          remotes::install_deps(dependencies = TRUE, upgrade = "never", repos = repos)
+        shell: Rscript {0}
+
+      - name: Build
+        run: |
+          mkdir -p check
+          R CMD build .
+          mv HiCcompare_*.tar.gz check/
+
+      - name: Check
+        run: |
+          cd check
+          R CMD check --no-manual HiCcompare_*.tar.gz
+          if grep -E "^Status:.*(ERROR|WARNING)" HiCcompare.Rcheck/00check.log; then exit 1; fi
+
+      - name: BiocCheck
+        run: |
+          pkg <- list.files("check", pattern = "tar.gz$", full.names = TRUE)
+          BiocCheck::BiocCheck(pkg, checkDir = "check", `quit-with-status` = FALSE,
+                               `no-check-bioc-help` = TRUE)
+        shell: Rscript {0}
+
+      - name: Upload check results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-${{ matrix.bioc }}
+          path: check/*.Rcheck

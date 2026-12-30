@@ -1,0 +1,47 @@
+# Build the package website and publish it to the gh-pages branch
+name: pkgdown
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  pkgdown:
+    runs-on: ubuntu-latest
+    container: bioconductor/bioconductor_docker:latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          options(Ncpus = 4)
+          BiocManager::install(c("remotes", "pkgdown"), update = FALSE, ask = FALSE)
+          remotes::install_deps(dependencies = TRUE, upgrade = "never",
+                                repos = BiocManager::repositories())
+        shell: Rscript {0}
+
+      - name: Build website
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = TRUE)
+        shell: Rscript {0}
+
+      - name: Install rsync, required for deployment
+        if: github.event_name != 'pull_request'
+        run: apt-get update && apt-get install -y rsync
+
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: docs
+          clean: true
