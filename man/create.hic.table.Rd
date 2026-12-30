@@ -36,8 +36,11 @@ you wish to jointly normalize.}
 If using BEDPE format leave set to NA.}
 
 \item{scale}{Logical, should scaling be applied to the matrices to adjust
-for total read counts. If TRUE the IFs of the second sparse
-matrix will be adjusted as follows: IF2_scaled = IF2 / (sum(IF2)/sum(IF1)).}
+for total read counts. If TRUE the IFs of both matrices will be scaled to
+a common depth, the geometric mean of the two totals, as follows:
+IF1_scaled = IF1 * s and IF2_scaled = IF2 / s, where
+s = sqrt(sum(IF2)/sum(IF1)). The result does not depend on the order of
+the matrices.}
 
 \item{include.zeros}{Logical, If set to TRUE the function will include pairwise
 interactions where one of the interaction frequencies is 0.}
@@ -94,7 +97,9 @@ This function is used to transform two sparse upper triangular Hi-C matrices
    Chromosome name of the second region, Start location of the second region,
    End location of the second region, Interaction Frequency. Please enter either
    two sparse matrices or two matrices in 7 column BEDPE format or two
-   InteractionSet objects; do not mix and match.
+   InteractionSet objects; do not mix and match. A hic.table holds a single
+   chromosome. For genome-wide data, split the data by chromosome and create
+   a list of hic.tables.
 }
 \examples{
 # Create hic.table object using included Hi-C data in sparse upper

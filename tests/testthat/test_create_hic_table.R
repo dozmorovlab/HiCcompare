@@ -33,7 +33,7 @@ test_that('create.hic.table produces same result for sparse matrix and BEDPE inp
   # test subset.index
   s.subset.index = HiCcompare::create.hic.table(HMEC.chr22, NHEK.chr22, chr = 'chr22', subset.index = c(1, 50, 1, 50))
   b.subset.index = HiCcompare::create.hic.table(bed1, bed2, subset.index = c(1, 50, 1, 50))
-  expect_equal(s.subset.dist, b.subset.dist)
+  expect_equal(s.subset.index, b.subset.index)
 })
 
 test_that('create.hic.table produces same result for sparse matrix and InteractionSet inputs', {

@@ -19,7 +19,8 @@ A list of hic.table objects.
 Total sum normalization for a list of hic.table objects
 }
 \details{
-This function will scale the IFs based on the total sum
+This function will scale the IFs of both datasets to a common
+    depth based on the total sum
     of the counts for the genome instead of on a per
     chromosome basis as done in the create.hic.table function
     when the scale option is set to TRUE.

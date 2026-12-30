@@ -22,11 +22,11 @@ Read a .cool file into R and output the data in BEDPE format
 \details{
 .cool files are HDF5 containers that store Hi-C data.
     Many public Hi-C datasets are available in .cool format
-    on the mirnylab ftp site \url{ftp://cooler.csail.mit.edu/coolers}.
+    from GEO and the 4DN data portal \url{https://data.4dnucleome.org/}.
     To use these files in HiCcompare simply download the .cool file
     and read it into R using this function. This function will dump
     the contents of the file and format them into BEDPE format in R.
-    The resulting object cant then be used in HiCcompare.
+    The resulting object can then be used in HiCcompare.
 }
 \examples{
 \dontrun{

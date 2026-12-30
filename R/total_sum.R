@@ -5,7 +5,8 @@
 #'     create.hic.table function. When creating the hic.list
 #'     to be entered into this function you must set the
 #'     scale option to FALSE.
-#' @details This function will scale the IFs based on the total sum
+#' @details This function will scale the IFs of both datasets to a common
+#'     depth based on the total sum
 #'     of the counts for the genome instead of on a per
 #'     chromosome basis as done in the create.hic.table function
 #'     when the scale option is set to TRUE.
@@ -46,10 +47,10 @@ total_sum <- function(hic.list) {
     stop('When creating the hic.table objects set scale = FALSE')
   }
   # calculate scale factor
-  scale.factor <- sum(temp$IF2)/sum(temp$IF1)
-  message('Scaling factor = ', scale.factor, ' Total counts IF1: ', sum(temp$IF1), ' Total counts IF2: ', sum(temp$IF2))
+  scale.factor <- .scale_factor(temp)
+  message('Scaling factor = ', scale.factor^2, ' Total counts IF1: ', sum(temp$IF1), ' Total counts IF2: ', sum(temp$IF2))
   # update table
-  temp[, IF2 := IF2 / scale.factor]
+  temp[, `:=`(IF1 = IF1 * scale.factor, IF2 = IF2 / scale.factor)]
   if (sum(temp$IF1 == 0) > 0 | sum(temp$IF2 == 0) > 0) {
     temp[, M := log2((IF2 + 1)/(IF1 + 1))]
   } else {

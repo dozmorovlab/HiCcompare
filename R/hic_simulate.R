@@ -65,7 +65,7 @@
 }
 
 # function to add bias to a matrix
-.add.bias <- function(mat, slope, medianIF, powerlaw.alpha,
+.add.bias <- function(mat, medianIF, powerlaw.alpha,
                       biasFunc = .normal.bias) {
   col_num <- 1
   for (i in 1:dim(mat)[1]) {
@@ -249,7 +249,7 @@ hic_simulate <- function(nrow = 100, medianIF = 50000, sdIF = 14000,
     if (length(CNV.location) != 2 | !is.numeric(CNV.location)) {
       stop('CNV.location should be a vector of 2 numbers')
     }
-    if (centromere.location[1] < 0 | centromere.location[1] > nrow | centromere.location[2] > nrow) {
+    if (CNV.location[1] < 0 | CNV.location[1] > nrow | CNV.location[2] > nrow) {
       stop('CNV.location is outside the bounds of the matrix')
     }
   }
@@ -270,7 +270,7 @@ hic_simulate <- function(nrow = 100, medianIF = 50000, sdIF = 14000,
     sims[[2]] <- diff
   }
   # add in sample specific bias to one matrix
-  sims[[1]] <- .add.bias(sims[[1]], bias.slope, medianIF, powerlaw.alpha,
+  sims[[1]] <- .add.bias(sims[[1]], medianIF, powerlaw.alpha,
                          biasFunc = biasFunc)
 
   # add centromere to matrix
@@ -318,8 +318,8 @@ hic_simulate <- function(nrow = 100, medianIF = 50000, sdIF = 14000,
   true.diffs <- as.data.table(na.omit(true.diffs))
 
   # calculate sensitivty and specificity
-  true.pos <- sum(true.diffs$p.value < alpha)
-  false.pos <- sum(normed$p.value < alpha, na.rm = TRUE) - true.pos
+  true.pos <- sum(true.diffs$p.adj < alpha)
+  false.pos <- sum(normed$p.adj < alpha, na.rm = TRUE) - true.pos
   false.neg <- nrow(true.diffs) - true.pos
   true.neg <- nrow(normed) - true.pos - false.pos - false.neg
   TPR <- true.pos/(true.pos + false.neg)
@@ -394,10 +394,16 @@ hic_simulate <- function(nrow = 100, medianIF = 50000, sdIF = 14000,
 #'
 sim.other.methods <- function(sim.table, i.range, j.range, Plot = TRUE,
                               alpha = 0.05, diff.thresh = NA) {
+  # copy so that the input is not modified by reference
+  sim.table <- copy(sim.table)
   if (ncol(sim.table) < 11) {
     sim.table <- sim.table[, `:=`(adj.IF1, IF1)]
     sim.table <- sim.table[, `:=`(adj.IF2, IF2)]
     sim.table <- sim.table[, `:=`(adj.M, M)]
+  }
+  # average expression is required for filtering in hic_compare
+  if (!"A" %in% colnames(sim.table)) {
+    sim.table <- sim.table[, `:=`(A, (adj.IF1 + adj.IF2)/2)]
   }
   ####
   # OLD VERSION FOR HIC_DIFF()

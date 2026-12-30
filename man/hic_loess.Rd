@@ -53,8 +53,7 @@ entering a list of hic.tables. Defauts to FALSE.}
 
 \item{BP_param}{Parameters for BiocParallel. Defaults to bpparam(), see help
 for BiocParallel for more information
-\url{http://bioconductor.org/packages/release/bioc/vignettes/BiocParallel/
-inst/doc/Introduction_To_BiocParallel.pdf}}
+\url{https://bioconductor.org/packages/BiocParallel/}}
 }
 \value{
 An updated hic.table is returned with the additional columns of adj.IF1,

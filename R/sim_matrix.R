@@ -65,7 +65,7 @@
 }
 
 # function to add bias to a matrix
-.add.bias <- function(mat, slope, medianIF, powerlaw.alpha,
+.add.bias <- function(mat, medianIF, powerlaw.alpha,
                       biasFunc = .normal.bias) {
   col_num <- 1
   for (i in 1:dim(mat)[1]) {
@@ -231,7 +231,7 @@ sim_matrix <- function(nrow = 100, medianIF = 50000, sdIF = 14000,
     if (length(CNV.location) != 2 | !is.numeric(CNV.location)) {
       stop('CNV.location should be a vector of 2 numbers')
     }
-    if (centromere.location[1] < 0 | centromere.location[1] > nrow | centromere.location[2] > nrow) {
+    if (CNV.location[1] < 0 | CNV.location[1] > nrow | CNV.location[2] > nrow) {
       stop('CNV.location is outside the bounds of the matrix')
     }
   }
@@ -252,7 +252,7 @@ sim_matrix <- function(nrow = 100, medianIF = 50000, sdIF = 14000,
     sims[[2]] <- diff
   }
   # add in sample specific bias to one matrix
-  sims[[1]] <- .add.bias(sims[[1]], bias.slope, medianIF, powerlaw.alpha,
+  sims[[1]] <- .add.bias(sims[[1]], medianIF, powerlaw.alpha,
                          biasFunc = biasFunc)
   
   # add centromere to matrix

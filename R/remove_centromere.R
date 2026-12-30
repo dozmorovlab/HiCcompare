@@ -26,12 +26,11 @@ remove_centromere <- function(mat) {
   # break up into list by what cols are consecutive
   breaks <- c(0, which(diff(centromere) != 1), length(centromere))
   if (length(breaks) > 2) {
-    consecutive.list <- sapply(seq(length(breaks) - 1),
+    consecutive.list <- lapply(seq(length(breaks) - 1),
                                function(i) centromere[(breaks[i] + 1):breaks[i + 1]])
     # find out which consecutive set of cols is the maximum; this should
-    # represent the centromere
-    lengths <- sapply(consecutive.list, length)
-    centromere <- consecutive.list[[which(lengths == max(lengths))]]
+    # represent the centromere; the first one is used in case of ties
+    centromere <- consecutive.list[[which.max(lengths(consecutive.list))]]
   }
   # remove centromere rows/cols from matrix
   if (length(centromere) > 0) {

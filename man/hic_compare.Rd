@@ -51,8 +51,7 @@ entering a list of hic.tables.}
 
 \item{BP_param}{Parameters for BiocParallel. Defaults to bpparam(), see help
 for BiocParallel for more information
-\url{http://bioconductor.org/packages/release/bioc/vignettes/BiocParallel/
-inst/doc/Introduction_To_BiocParallel.pdf}}
+\url{https://bioconductor.org/packages/BiocParallel/}}
 }
 \value{
 A hic.table with additional columns containing a p-value for the significance

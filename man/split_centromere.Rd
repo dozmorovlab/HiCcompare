@@ -15,6 +15,10 @@ A list of hic.tables in which the matrices have been split at the centromere
 \description{
 Function to split hic.table into 2 subsets at the centromere
 }
+\details{
+Centromere locations are for the hg19 genome assembly, see
+    \code{centromere_locations}.
+}
 \examples{
 data('HMEC.chr22')
 data('NHEK.chr22')

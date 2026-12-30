@@ -29,8 +29,7 @@
 #'     entering a list of hic.tables.
 #' @param BP_param Parameters for BiocParallel. Defaults to bpparam(), see help
 #'     for BiocParallel for more information
-#'     \url{http://bioconductor.org/packages/release/bioc/vignettes/BiocParallel/
-#'     inst/doc/Introduction_To_BiocParallel.pdf}
+#'     \url{https://bioconductor.org/packages/BiocParallel/}
 #'
 #'
 #' @details  The function takes in a hic.table or a list of hic.table objects created
@@ -82,6 +81,8 @@ hic_compare <- function(hic.table, A.min = NA, adjust.dist = TRUE, p.method = 'f
   if (is.data.table(hic.table)) {
     hic.table <- list(hic.table)
   }
+  # copy so that the input is not modified by reference
+  hic.table <- lapply(hic.table, copy)
   # check A.min
   if (!is.na(A.min)) {
     if (!is.numeric(A.min)) {
@@ -96,7 +97,7 @@ hic_compare <- function(hic.table, A.min = NA, adjust.dist = TRUE, p.method = 'f
   if (is.na(A.min)) {
     # get A quantiles 
     A_q10 <- sapply(hic.table, function(x) quantile(x$A, 0.1))
-    A.min <- mean(A_q10) %>% ceiling()
+    A.min <- ceiling(mean(A_q10))
     message("Filtering out interactions with A < ", A.min)
   } else {
     message("Filtering out interactions with A < ", A.min)
@@ -114,29 +115,20 @@ hic_compare <- function(hic.table, A.min = NA, adjust.dist = TRUE, p.method = 'f
   
   # calculate z-scores
   if (parallel) {
-    hic.table <- BiocParallel::bplapply(hic.table, .calc_z2, A.min = A.min) 
+    hic.table <- BiocParallel::bplapply(hic.table, .calc_z2, A.min = A.min, BPPARAM = BP_param)
   } else {
     hic.table <- lapply(hic.table, .calc_z2, A.min = A.min) 
   }
   
   # adjust p-values
-  if (adjust.dist) {
-    if (parallel) {
-      hic.table <- BiocParallel::bplapply(hic.table, .adjust_pval, Plot = Plot, p.method = p.method, p.smooth = Plot.smooth)
-    } else {
-      hic.table <- lapply(hic.table, .adjust_pval, Plot = Plot, p.method = p.method, p.smooth = Plot.smooth) 
-    }
+  if (parallel) {
+    hic.table <- BiocParallel::bplapply(hic.table, .adjust_pval, adjust.dist = adjust.dist, Plot = Plot,
+                                        p.method = p.method, p.smooth = Plot.smooth, BPPARAM = BP_param)
   } else {
-    hic.table <- lapply(hic.table, function(x) {
-      x[, p.adj := p.adjust(x$p.value, method = p.method)]
-      return(x)
-    })
-    if (Plot) lapply(hic.table, function(x) {
-      MD.plot2(x$adj.M, x$D, x$p.adj, smooth = Plot.smooth)
-    })
+    hic.table <- lapply(hic.table, .adjust_pval, adjust.dist = adjust.dist, Plot = Plot,
+                        p.method = p.method, p.smooth = Plot.smooth)
   }
-  
-  
+
   # clean up if single hic.table
   if (length(hic.table) == 1) {
     hic.table <- hic.table[[1]]
@@ -173,34 +165,27 @@ hic_compare <- function(hic.table, A.min = NA, adjust.dist = TRUE, p.method = 'f
 }
 
 
-# adjust p-values in distance dependent manner
-.adjust_pval <- function(hic.table, Plot, p.method, p.smooth) {
-  # apply distance wise FDR p-value correction
-  # split table up for each distance
-  temp_list <- S4Vectors::split(hic.table, hic.table$D)
-  # combined top 15% of distances into single data.table
-  all_dist <- sort(unique(hic.table$D))
-  dist_85 <- ceiling(0.85 * length(all_dist))
-  temp_list2 <- temp_list[1:dist_85]
-  temp_list2[[dist_85+1]] <- data.table::rbindlist(temp_list[(dist_85+1):length(temp_list)])
-  temp_list <- temp_list2
-  rm("temp_list2")
-  # adjust p-values
-  temp_list <- lapply(temp_list, function(x) {
-    x[, p.adj := p.adjust(p.value, method = p.method)]
-    return(x)
-  })
-  # recombine into one table
-  hic.table <- rbindlist(temp_list)
-  
+# assign each distance to its own group, pooling the top 15% of distances
+.distance_groups <- function(D) {
+  all_dist <- sort(unique(D))
+  pmin(match(D, all_dist), ceiling(0.85 * length(all_dist)) + 1)
+}
+
+
+# adjust p-values, optionally in distance dependent manner
+.adjust_pval <- function(hic.table, adjust.dist, Plot, p.method, p.smooth) {
+  if (adjust.dist) {
+    hic.table <- hic.table[order(D)]
+    dist.group <- .distance_groups(hic.table$D)
+    hic.table[, p.adj := p.adjust(p.value, method = p.method), by = list(dist.group)]
+  } else {
+    hic.table[, p.adj := p.adjust(p.value, method = p.method)]
+  }
+
   # set NA p-values to 1
-  p.val <- hic.table$p.val
-  p.adjust <- hic.table$p.adj
-  p.val[is.na(p.val)] <- 1
-  p.adjust[is.na(p.adjust)] <- 1
-  hic.table[, p.value := p.val]
-  hic.table[, p.adj := p.adjust]
- 
+  hic.table[is.na(p.value), p.value := 1]
+  hic.table[is.na(p.adj), p.adj := 1]
+
   if (Plot) {
     # if plotting ggplot MD plot then need to save as object and print it
     if (!p.smooth) {

@@ -24,8 +24,7 @@
 #'     entering a list of hic.tables.
 #' @param BP_param Parameters for BiocParallel. Defaults to bpparam(), see help
 #'     for BiocParallel for more information
-#'     \url{http://bioconductor.org/packages/release/bioc/vignettes/BiocParallel/
-#'     inst/doc/Introduction_To_BiocParallel.pdf}
+#'     \url{https://bioconductor.org/packages/BiocParallel/}
 #'
 #'
 #' @details  This is the old method for detecting difference. The function is left in for 
@@ -150,42 +149,21 @@ hic_diff <- function(hic.table, diff.thresh = "auto", iterations = 10000,
 
 # Fucntion to calculate p-values based on distance Called from within
 # hic_loess or hic_diff functions uses perm.test function
-.calc.pval <- function(hic.table, diff.thresh = NA, p.adj.method = "fdr",
-                       Plot = TRUE, Plot.smooth = TRUE, iterations = 10000) {
-  # set up vector of included distances
-  all_dist <- sort(unique(hic.table$D))
-  dist_85 <- ceiling(0.85 * length(all_dist))
-  temp <- vector("list", dist_85 + 1)
-  for (dist_idx in seq_len(dist_85)) {
-    temp[[dist_idx]] <- subset(hic.table, D == all_dist[dist_idx])
-    p.temp <- .perm.test(temp[[dist_idx]]$adj.M, iterations = iterations)
-    temp[[dist_idx]][, `:=`(p.value, p.temp)]
-    temp[[dist_idx]][, `:=`(p.adj, p.adjust(p.temp, method = p.adj.method))]
-    # method to check for significant calls when the actual difference
-    # between the two values is very small
-    if (!is.na(diff.thresh)) {
-      # M specifies the log2 fold change between IF1 and IF2. Want to call
-      # differences less than user set diff.thresh fold change not clinically
-      # significant
-      temp[[dist_idx]][, `:=`(p.value, ifelse(p.value < 0.05 & abs(adj.M) <
-                                                diff.thresh, 0.5, p.value))]
-    }
-  }
-  # for permutation to work need to combine top distances together into
-  # one group
-  temp[[dist_idx + 1]] <- subset(hic.table, D > all_dist[dist_idx])
-  p.temp <- .perm.test(temp[[dist_idx + 1]]$adj.M, iterations = iterations)
-  temp[[dist_idx + 1]][, `:=`(p.value, p.temp)]
-  temp[[dist_idx + 1]][, `:=`(p.adj, p.adjust(p.temp, method = p.adj.method))]
+.calc.pval <- function(hic.table, diff.thresh = NA, Plot = TRUE,
+                       Plot.smooth = TRUE, iterations = 10000) {
+  # permute within each distance; the top 15% of distances are pooled
+  dist.group <- .distance_groups(hic.table$D)
+  hic.table <- hic.table[order(dist.group)]
+  dist.group <- sort(dist.group)
+  hic.table[, p.value := .perm.test(adj.M, iterations = iterations), by = list(dist.group)]
   # method to check for significant calls when the actual difference
   # between the two values is very small
   if (!is.na(diff.thresh)) {
-    temp[[dist_idx + 1]][, `:=`(p.value, ifelse(p.value < 0.05 & abs(adj.M) <
-                                                  diff.thresh, 0.5, p.value))]
+    # M specifies the log2 fold change between IF1 and IF2. Want to call
+    # differences less than user set diff.thresh fold change not clinically
+    # significant
+    hic.table[p.value < 0.05 & abs(adj.M) < diff.thresh, p.value := 0.5]
   }
-  hic.table <- rbindlist(temp)
-  ## Dont need p.adj so remove it from hic.table before returning
-  hic.table[, `:=`(p.adj, NULL)]
   # add fold change column
   hic.table[, `:=`(fold.change, adj.IF2/adj.IF1)]
   

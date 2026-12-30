@@ -4,13 +4,16 @@
 \alias{SCN}
 \title{SCN normalization from Cournac 2012}
 \usage{
-SCN(a, max.iter = 10)
+SCN(a, max.iter = 10000, tol = 1e-04)
 }
 \arguments{
 \item{a}{The matrix to be normalized. Any cols/rows that sum to
 0 will be removed before normalization.}
 
 \item{max.iter}{maximum number of iterations to be performed}
+
+\item{tol}{iterations stop when the Euclidean norms of all rows and columns
+are within \code{tol} of 1}
 }
 \value{
 An SCN normalized matrix

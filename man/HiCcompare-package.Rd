@@ -19,6 +19,7 @@ To learn more about HiCcompare, start with the vignettes:
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://dozmorovlab.github.io/HiCcompare/}
   \item \url{https://github.com/dozmorovlab/HiCcompare}
   \item Report bugs at \url{https://github.com/dozmorovlab/HiCcompare/issues}
 }
@@ -29,6 +30,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Mikhail Dozmorov \email{mikhail.dozmorov@gmail.com} (\href{https://orcid.org/0000-0002-0086-8358}{ORCID})
   \item Kellen Cresswell \email{cresswellkg@vcu.edu}
   \item John Stansfield \email{stansfieldjc@vcu.edu}
 }

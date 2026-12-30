@@ -31,12 +31,12 @@
 manhattan_plot <- function(hic.table, adj.p = TRUE, alpha = 0.05, return_df = FALSE) {
   # get regions on chr
   regions <- unique(c(hic.table$start1, hic.table$start2))
-  # count number of times each region found significant
-  if (adj.p) {
-    num_sig <- sapply(regions, function(x) sum(hic.table$start1 == x & hic.table$p.adj < alpha) + sum(hic.table$start2 == x & hic.table$p.adj < alpha))
-  } else {
-    num_sig <- sapply(regions, function(x) sum(hic.table$start1 == x & hic.table$p.value < alpha) + sum(hic.table$start2 == x & hic.table$p.value < alpha))
-  }
+  # count number of times each region found significant; interactions of a
+  # region with itself are counted once
+  p <- if (adj.p) hic.table$p.adj else hic.table$p.value
+  sig <- hic.table[which(p < alpha), ]
+  hits <- c(sig$start1, sig$start2[sig$start2 != sig$start1])
+  num_sig <- tabulate(match(hits, regions), nbins = length(regions))
   # make data.frame for plotting
   df <- data.frame(chr = hic.table$chr1[1], bp = regions, count = num_sig)
   # make plot

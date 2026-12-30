@@ -1,6 +1,6 @@
 Package: HiCcompare
 Title: HiCcompare: Joint normalization and comparative analysis of multiple Hi-C datasets
-Version: 1.37.0
+Version: 1.37.1
 Authors@R: c(
     person(given = "Mikhail",
            family = "Dozmorov",
@@ -24,10 +24,10 @@ Description: HiCcompare provides functions for joint normalization and differenc
     matrix format instead of pre-processed sequencing data. In addition, `HiCcompare` provides a non-parametric method 
     for the joint normalization and removal of biases between two Hi-C datasets for the purpose of comparative analysis. 
     `HiCcompare` also provides a simple yet robust method for detecting differences between Hi-C datasets. 
-Depends: R (>= 3.4.0),
+Depends: R (>= 3.5.0),
     dplyr
 Imports: data.table,
-    ggplot2,
+    ggplot2 (>= 3.4.0),
     gridExtra,
     mgcv,
     stats,
@@ -53,7 +53,7 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
 LazyDataCompression: xz
-RoxygenNote: 7.2.3
 VignetteBuilder: knitr
 BugReports: https://github.com/dozmorovlab/HiCcompare/issues
-URL: https://github.com/dozmorovlab/HiCcompare
+URL: https://dozmorovlab.github.io/HiCcompare/, https://github.com/dozmorovlab/HiCcompare
+Config/roxygen2/version: 8.0.0

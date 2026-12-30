@@ -57,11 +57,11 @@ MD.plot1 <- function(M, D, mc, smooth = TRUE) {
     .reset_par()
   } else {
     plot1 <- ggplot(MDplot, aes(x = D, y = M)) + geom_point() +
-      geom_abline(slope = 0, intercept = 0) + stat_smooth(geom = "smooth", size = 1, se = FALSE) +
+      geom_abline(slope = 0, intercept = 0) + stat_smooth(geom = "smooth", linewidth = 1, se = FALSE) +
       labs(title = "Before loess",  x = "Distance")
     plot2 <- ggplot(MDplot, aes(x = D, y = M - mc)) + geom_point() +
       geom_abline(slope = 0, intercept = 0) + labs(title = "After loess", x = "Distance") +
-      stat_smooth(geom = "smooth", size = 1, se = FALSE) + ylab("")
+      stat_smooth(geom = "smooth", linewidth = 1, se = FALSE) + ylab("")
 
     gridExtra::grid.arrange(plot1, plot2, ncol = 2)
   }
@@ -164,7 +164,7 @@ MD.plot2 <- function(M, D, p.val = NA, diff.thresh = NA, smooth = TRUE) {
                                0.882857125425167), ps = 12L, pty = "m", smo = 1, srt = 0,
                        tck = NA_real_, tcl = -0.5, usr = c(0.568, 1.432, 0.568,
                                                            1.432), xaxp = c(0.6, 1.4, 4), xaxs = "r", xaxt = "s", xpd = FALSE,
-                       yaxp = c(0.6, 1.4, 4), yaxs = "r", yaxt = "s", ylbias = 0.2), .Names = c("xlog",
+                       yaxp = c(0.6, 1.4, 4), yaxs = "r", yaxt = "s", ylbias = 0.2), names = c("xlog",
                                                                                                 "ylog", "adj", "ann", "ask", "bg", "bty", "cex", "cex.axis",
                                                                                                 "cex.lab", "cex.main", "cex.sub", "col", "col.axis", "col.lab",
                                                                                                 "col.main", "col.sub", "crt", "err", "family", "fg", "fig", "fin",

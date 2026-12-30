@@ -40,8 +40,7 @@
 #'     entering a list of hic.tables. Defauts to FALSE.
 #' @param BP_param Parameters for BiocParallel. Defaults to bpparam(), see help
 #'     for BiocParallel for more information
-#'     \url{http://bioconductor.org/packages/release/bioc/vignettes/BiocParallel/
-#'     inst/doc/Introduction_To_BiocParallel.pdf}
+#'     \url{https://bioconductor.org/packages/BiocParallel/}
 #'
 #' @details The function takes in a hic.table or a list of hic.table objects created
 #'     with the \code{create.hic.loess} function. If you wish to perform joint
@@ -89,6 +88,8 @@ hic_loess = function(hic.table, degree = 1, span = NA, loess.criterion = 'gcv',
   }
   # check if list or single hic.table
   if (is.data.table(hic.table)) hic.table = list(hic.table)
+  # copy so that the input is not modified by reference
+  hic.table = lapply(hic.table, copy)
   # apply loess.matrix to the list of matrices
   if (parallel) hic.table = BiocParallel::bplapply(hic.table, .loess.matrix,
                                      Plot = Plot, Plot.smooth = Plot.smooth,
@@ -236,25 +237,25 @@ hic_loess = function(hic.table, degree = 1, span = NA, loess.criterion = 'gcv',
   message("GCV for loess: ", gcv)
   message("AIC for loess: ", aicc)
   # get the correction factor
-  mc <- predict(l, hic.table$D)
+  correction <- predict(l, hic.table$D)
   if (Plot) {
-    MD.plot1(hic.table$M, hic.table$D, mc, smooth = Plot.smooth)
+    MD.plot1(hic.table$M, hic.table$D, correction, smooth = Plot.smooth)
   }
   # create mhat matrix using mc/2 which will be subtracted/added to the
   # original matrices to produce the loess normalized matrices
-  mhat <- mc/2
+  mhat <- correction/2
   # normalize original matrices
   if (sum(hic.table$IF1 == 0) + sum(hic.table$IF2 == 0) > 0) {
     hic.table[, `:=`(adj.IF1, 2^(log2(IF1 + 1) + mhat))]
     hic.table[, `:=`(adj.IF2, 2^(log2(IF2 + 1) - mhat))]
     hic.table[, `:=`(adj.M, log2((adj.IF2)/(adj.IF1)))]
-    hic.table[, `:=`(mc, mc)]
+    hic.table[, `:=`(mc, correction)]
     hic.table[, `:=`(A, (adj.IF1 + adj.IF2)/2)]
   } else {
     hic.table[, `:=`(adj.IF1, 2^(log2(IF1) + mhat))]
     hic.table[, `:=`(adj.IF2, 2^(log2(IF2) - mhat))]
     hic.table[, `:=`(adj.M, log2((adj.IF2)/(adj.IF1)))]
-    hic.table[, `:=`(mc, mc)]
+    hic.table[, `:=`(mc, correction)]
     hic.table[, `:=`(A, (adj.IF1 + adj.IF2)/2)]
   }
   # check for negative values in normalized matrices

@@ -18,8 +18,11 @@
 #'     'chrX'. Only needed if using sparse upper triangular matrix format.
 #'     If using BEDPE format leave set to NA.
 #' @param scale Logical, should scaling be applied to the matrices to adjust
-#'     for total read counts. If TRUE the IFs of the second sparse
-#'     matrix will be adjusted as follows: IF2_scaled = IF2 / (sum(IF2)/sum(IF1)).
+#'     for total read counts. If TRUE the IFs of both matrices will be scaled to
+#'     a common depth, the geometric mean of the two totals, as follows:
+#'     IF1_scaled = IF1 * s and IF2_scaled = IF2 / s, where
+#'     s = sqrt(sum(IF2)/sum(IF1)). The result does not depend on the order of
+#'     the matrices.
 #' @param include.zeros Logical, If set to TRUE the function will include pairwise
 #'     interactions where one of the interaction frequencies is 0.
 #' @param subset.dist Should the matrix be subset to only include interactions up
@@ -64,7 +67,9 @@
 #'    Chromosome name of the second region, Start location of the second region,
 #'    End location of the second region, Interaction Frequency. Please enter either
 #'    two sparse matrices or two matrices in 7 column BEDPE format or two
-#'    InteractionSet objects; do not mix and match.
+#'    InteractionSet objects; do not mix and match. A hic.table holds a single
+#'    chromosome. For genome-wide data, split the data by chromosome and create
+#'    a list of hic.tables.
 #'
 #' @return A hic.table object.
 #' @examples
@@ -88,7 +93,8 @@ create.hic.table <- function(sparse.mat1, sparse.mat2, chr = NA, scale = TRUE,
     first.anchors <- InteractionSet::anchors(interaction.set, type = "first")
     second.anchors <- InteractionSet::anchors(interaction.set, type = "second")
     list(
-      chr = as.character(GenomicRanges::seqnames(first.anchors)[1]),
+      chr = .single_chr(GenomicRanges::seqnames(first.anchors),
+                        GenomicRanges::seqnames(second.anchors), arg.name),
       sparse = data.table::data.table(
         start1 = IRanges::start(first.anchors),
         start2 = IRanges::start(second.anchors),
@@ -107,6 +113,7 @@ create.hic.table <- function(sparse.mat1, sparse.mat2, chr = NA, scale = TRUE,
   if (is(sparse.mat1, "GInteractions") & is(sparse.mat2, "GInteractions")) {
     sparse1 <- interactionset_to_sparse(sparse.mat1, "sparse.mat1")
     sparse2 <- interactionset_to_sparse(sparse.mat2, "sparse.mat2")
+    .check_same_chr(sparse1$chr, sparse2$chr)
     chr <- sparse1$chr
     sparse.mat1 <- sparse1$sparse
     sparse.mat2 <- sparse2$sparse
@@ -128,10 +135,10 @@ create.hic.table <- function(sparse.mat1, sparse.mat2, chr = NA, scale = TRUE,
   # check if sparse matrices are 3 column sparse upper triangular format
   # or 7 column BEDPE format
   if (ncol(sparse.mat1) == 7 & ncol(sparse.mat2) == 7) {
-    if (any(sparse.mat1[,1] != sparse.mat1[,4]) | any(sparse.mat2[,1] != sparse.mat2[,4])) {
-      stop("HiCcompare is design to analyze only intra-chromosomal interactions. Please remove any inter-chromosomal interactions.")
-    }
-    chr <- as.character(sparse.mat1[1, 1])
+    sparse.mat1 <- as.data.frame(sparse.mat1)
+    sparse.mat2 <- as.data.frame(sparse.mat2)
+    chr <- .single_chr(sparse.mat1[, 1], sparse.mat1[, 4], "sparse.mat1")
+    .check_same_chr(chr, .single_chr(sparse.mat2[, 1], sparse.mat2[, 4], "sparse.mat2"))
     sparse.mat1 <- sparse.mat1[, c(2, 5, 7)]
     sparse.mat2 <- sparse.mat2[, c(2, 5, 7)]
   }
@@ -162,22 +169,17 @@ create.hic.table <- function(sparse.mat1, sparse.mat2, chr = NA, scale = TRUE,
                                                                                   region2 = "region2")))
     }
     # calculate matrix distance of all interaction
+    hic.table[, `:=`(D, abs(region2 - region1)/bin.size)]
     if (scale) {
-      hic.table[, `:=`(D, abs(region2 - region1)/bin.size)]
-      scale.factor <- sum(hic.table$IF2)/sum(hic.table$IF1)
-      hic.table[, `:=`(IF2, IF2/scale.factor)]
-      if (include.zeros) {
-        hic.table[, `:=`(M, log2((IF2 + 1)/(IF1 + 1)))]
-      } else {
-        hic.table[, `:=`(M, log2((IF2)/(IF1)))]
-      }
+      # scale both matrices to a common depth, so that the results do not
+      # depend on the order of the matrices
+      scale.factor <- .scale_factor(hic.table)
+      hic.table[, `:=`(IF1 = IF1 * scale.factor, IF2 = IF2 / scale.factor)]
+    }
+    if (include.zeros) {
+      hic.table[, `:=`(M, log2((IF2 + 1)/(IF1 + 1)))]
     } else {
-      hic.table[, `:=`(D, abs(region2 - region1)/bin.size)]
-      if (include.zeros) {
-        hic.table[, `:=`(M, log2((IF2 + 1)/(IF1 + 1)))]
-      } else {
-        hic.table[, `:=`(M, log2((IF2)/(IF1)))]
-      }
+      hic.table[, `:=`(M, log2((IF2)/(IF1)))]
     }
     if (!is.na(subset.dist[1])) {
       hic.table <- subset(hic.table, D <= subset.dist)
@@ -249,4 +251,33 @@ create.hic.table <- function(sparse.mat1, sparse.mat2, chr = NA, scale = TRUE,
   }
 
   return(new.hic.table)
+}
+
+
+# background functions for create.hic.table
+
+# check that all interactions are within one chromosome and return its name
+.single_chr <- function(chr1, chr2, arg.name) {
+  chr1 <- as.character(chr1)
+  if (any(chr1 != as.character(chr2))) {
+    stop("HiCcompare is designed to analyze only intra-chromosomal interactions. Please remove any inter-chromosomal interactions.")
+  }
+  chr <- unique(chr1)
+  if (length(chr) > 1) {
+    stop(arg.name, " contains more than one chromosome. Split the data by chromosome and create one hic.table per chromosome.")
+  }
+  if (length(chr) == 0) chr <- NA
+  return(chr)
+}
+
+# check that both matrices are for the same chromosome, ignoring the 'chr' prefix
+.check_same_chr <- function(chr1, chr2) {
+  if (!identical(sub("^chr", "", chr1), sub("^chr", "", chr2))) {
+    stop("The matrices are for different chromosomes: ", chr1, " and ", chr2)
+  }
+}
+
+# factor to scale IF1 up and IF2 down to the geometric mean of their totals
+.scale_factor <- function(hic.table) {
+  sqrt(sum(as.numeric(hic.table$IF2)) / sum(as.numeric(hic.table$IF1)))
 }

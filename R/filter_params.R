@@ -24,7 +24,7 @@
 #' @return A plot of the Mathews Correlation Coefficient (MCC), 
 #'     true positive rate (TPR), and false positive rate (FPR)
 #'     over the A minimum
-#'     value filtered.
+#'     value filtered. The plotted values are invisibly returned as a data.frame.
 #' @export
 #' @examples 
 #' data('HMEC.chr22')
@@ -49,14 +49,14 @@ filter_params <- function(hic.table, SD = 2, numChanges = 300, FC = 3, alpha = 0
   # remove any items from the sample space where A < 10th percentile
   tmp_A <- (new.table$IF1 + new.table$IF2) / 2 # make a temp A for filtering out things that should not have changes applied to them
   low_A <- which(tmp_A < quantile(tmp_A, 0.1))
-  changes <- sample(sample_space[-low_A], numChanges)
+  changes <- sample(setdiff(sample_space, low_A), numChanges)
   # set IFs to mean IF then multiply one by FC
   meanIF <- ((new.table[changes,]$IF1 + new.table[changes,]$IF2) / 2) %>% round() %>% as.integer()
   suppressWarnings(new.table[changes, IF1 := meanIF ])
   suppressWarnings(new.table[changes, IF2 := meanIF])
   midpoint <- floor(numChanges/2)
-  newIF1 <- new.table[changes[1:midpoint],]$IF1 * FC %>% as.integer()
-  newIF2 <- new.table[changes[(midpoint+1):numChanges],]$IF2 * FC %>% as.integer()
+  newIF1 <- as.integer(round(new.table[changes[1:midpoint],]$IF1 * FC))
+  newIF2 <- as.integer(round(new.table[changes[(midpoint+1):numChanges],]$IF2 * FC))
   new.table[changes[1:midpoint], IF1 :=  newIF1]
   new.table[changes[(midpoint+1):numChanges], IF2 :=  newIF2]
   new.table = new.table[, M := log2(IF2/IF1)]
@@ -96,10 +96,12 @@ filter_params <- function(hic.table, SD = 2, numChanges = 300, FC = 3, alpha = 0
   MCC <- ((TP * TN) - (FP * FN)) / 
     (sqrt((TP + FP)) * sqrt((TP + FN)) * sqrt((TN + FP)) *
        sqrt((TN + FN)))
-  ## calculate FN & FP rates
-  FPR <- FP / (FP + TP)
-  FNR <- FN / (FN + TN)
-  TPR <- TP / (TP + FP)
+  # MCC is 0 by convention if any of the sums in the denominator is 0,
+  # e.g., when no differences are detected
+  MCC[is.nan(MCC)] <- 0
+  ## calculate TP & FP rates
+  FPR <- FP / (FP + TN)
+  TPR <- TP / (TP + FN)
   # PLOT MCC
   # if (A.quantile) {
   #   plot(MCC ~ A_seq, type = 'l', col = 'red', main = 'MCC by A quantile filtered', ylab = 'MCC', xlab = 'A Quantile filtered')
@@ -110,7 +112,7 @@ filter_params <- function(hic.table, SD = 2, numChanges = 300, FC = 3, alpha = 0
       legend('topright', legend = c('MCC', 'FPR', 'TPR'), fill = c('black', 'red', 'blue'))
       axis(1, at = seq(0, 50, by = 5))
   # }
-  
+  invisible(data.frame(A.min = A_seq, MCC = MCC, TPR = TPR, FPR = FPR))
 }
 
 
@@ -124,9 +126,11 @@ randomize_IFs <- function(hic.table, SD) {
   newIF2 <- newIF2 + rnorm(length(newIF2), 0, SD)
   # check for 0's and negatives
   newIF2[newIF2 <= 0] <- 1
+  # scale to the depth of the first IF vector to keep A comparable to the data
+  newIF2 <- newIF2 / (sum(newIF2) / sum(hic.table$IF1))
   # create new hic.table with new IF vectors
   sparse1 <- cbind(hic.table$start1, hic.table$start2, hic.table$IF1)
   sparse2 <- cbind(hic.table$start1, hic.table$start2, newIF2)
-  temp.table <- create.hic.table(sparse1, sparse2, chr = hic.table$chr1[1])
+  temp.table <- create.hic.table(sparse1, sparse2, chr = hic.table$chr1[1], scale = FALSE)
   return(temp.table)
 }

@@ -139,9 +139,8 @@ full2sparse <- function(mat) {
 #' @param cooler The plain text file from a .cool file loaded into an R
 #'     data.frame object. See vignette for more details.
 #'
-#' @details The .cool format is linked a database of Hi-C experiments and
-#'     allows access to many sets of Hi-C data which can be found
-#'     at the Index of Coolers  \url{ftp://cooler.csail.mit.edu/coolers}. Once a .cool
+#' @details Hi-C data in the .cool format are available from GEO and the 4DN data
+#'     portal \url{https://data.4dnucleome.org/}. Once a .cool
 #'     file is dumped into a contact matrix in plain text it can be
 #'     read into R.  This function provides a method for converting the .cool matrix
 #'     into a sparse upper triangular matrix ready to be entered into

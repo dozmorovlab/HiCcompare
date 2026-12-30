@@ -35,7 +35,7 @@ and difference detection be plotted?}
 A plot of the Mathews Correlation Coefficient (MCC), 
     true positive rate (TPR), and false positive rate (FPR)
     over the A minimum
-    value filtered.
+    value filtered. The plotted values are invisibly returned as a data.frame.
 }
 \description{
 Determine the A quantile cutoff to be used

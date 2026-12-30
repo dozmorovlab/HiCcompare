@@ -1,2 +1,12 @@
 /doc/
 /Meta/
+/docs/
+/others/
+/supplementary/
+/temp/
+/*.pdf
+.DS_Store
+.Rhistory
+.Rproj.user/
+*.Rcheck/
+*.tar.gz

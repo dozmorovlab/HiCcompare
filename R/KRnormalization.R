@@ -15,7 +15,7 @@
 
 KRnorm = function(A) {
   # remove any cols/rows of 0s
-  zeros = unique(which(colSums(A) == 0), which(rowSums(A) == 0))
+  zeros = union(which(colSums(A) == 0), which(rowSums(A) == 0))
   # save col/row names
   cnames <- colnames(A)
   if (length(zeros) > 0) {
@@ -48,7 +48,7 @@ KRnorm = function(A) {
         z = rk / v; p=z; rho_km1 = t(rk)%*%z;
       }else {
         beta = rho_km1 %*% solve(rho_km2)
-        p = z + beta*p
+        p = z + c(beta)*p
       }
 
       # update search direction efficiently
@@ -61,18 +61,18 @@ KRnorm = function(A) {
         if(delta == 0) break()
         ind = which(ap < 0);
         gamma = min((delta - y[ind])/ap[ind]);
-        y = y + gamma %*% ap;
+        y = y + gamma * ap;
         break()
       }
       if(max(ynew) >= Delta) {
         ind = which(ynew > Delta);
         gamma = min((Delta-y[ind])/ap[ind]);
-        y = y + gamma %*% ap;
+        y = y + gamma * ap;
         break()
       }
       y = ynew;
       rk = rk - c(alpha) * w; rho_km2 = rho_km1;
-      Z = rk/v; rho_km1 = t(rk) %*% z;
+      z = rk/v; rho_km1 = t(rk) %*% z;
     }
     x = x*y; v = x*(A %*% x);
     rk = 1 - v; rho_km1 = t(rk) %*% rk; rout = rho_km1;

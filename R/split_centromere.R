@@ -2,6 +2,8 @@
 #'
 #' @export
 #' @param hic.table A hic.table or list of hic.table objects
+#' @details Centromere locations are for the hg19 genome assembly, see
+#'     \code{centromere_locations}.
 #' @return A list of hic.tables in which the matrices have been split at the centromere
 #' @examples
 #' data('HMEC.chr22')
@@ -30,9 +32,14 @@ split_centromere <- function(hic.table) {
 
 .split_cent <- function(hic.table) {
   # get chromosome for current table
-  chrom <- hic.table$chr1[1]
-  cent_start <- centromere_locations[which(centromere_locations[,1] == chrom), 2]
-  cent_end <- centromere_locations[which(centromere_locations[,1] == chrom), 3]
+  chrom <- as.character(hic.table$chr1[1])
+  data("centromere_locations", package = "HiCcompare", envir = environment())
+  # match chromosome names with or without the 'chr' prefix
+  idx <- which(sub("^chr", "", centromere_locations[, 1]) == sub("^chr", "", chrom))
+  if (length(idx) != 1) {
+    stop("No centromere location for chromosome ", chrom, ". Only hg19 chromosomes are supported.")
+  }
+  cent_start <- centromere_locations[idx, 2]
   arm1 <- subset(hic.table, start1 <= cent_start & start2 <= cent_start)
   arm2 <- subset(hic.table, start1 > cent_start & start2 > cent_start)
   arm1[, ':='(chr1 = paste0(chr1, '.1'), chr2 = paste0(chr2, '.1'))]

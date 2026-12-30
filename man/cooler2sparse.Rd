@@ -21,9 +21,8 @@ Transform a .cool file to a sparse upper triangular matrix for input into
     hic_loess
 }
 \details{
-The .cool format is linked a database of Hi-C experiments and
-    allows access to many sets of Hi-C data which can be found
-    at the Index of Coolers  \url{ftp://cooler.csail.mit.edu/coolers}. Once a .cool
+Hi-C data in the .cool format are available from GEO and the 4DN data
+    portal \url{https://data.4dnucleome.org/}. Once a .cool
     file is dumped into a contact matrix in plain text it can be
     read into R.  This function provides a method for converting the .cool matrix
     into a sparse upper triangular matrix ready to be entered into
